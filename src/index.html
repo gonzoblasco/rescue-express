@@ -1164,24 +1164,23 @@ const LEVELS=[
    convoySpeed:8.0, convoyGap:11, playerStartS:44, // +45% (was 5.5): clearly faster than L1
    // snake: 3 passes with wide U-turns on a near-square area
    route:[[-46,-30],[0,-30],[46,-30],[51,-6],[46,17],[0,17],[-46,17],[-51,40],[-46,64],[0,64],[46,64]],
+   // GRAY PROTOTYPE (T-G): one real shortcut that leaves and rejoins the
+   // main track. The train follows it only if the truck takes it.
    branches:[
-     { forkS:235, rejoinS:360, kind:"shortcut",
-       route:[[45.1,17.5],[18.6,31.3],[-6.2,27.5],[-32.2,15.3]],
-       pickups:[{type:"charge",s:95}] },
-     { forkS:235, rejoinS:360, kind:"detour",
-       route:[[45.1,17.5],[24.8,5.2],[0,8.9],[-32.2,15.3]],
-       pickups:[{type:"repair",s:80},{type:"boost",s:150}] },
+     { forkS:200, rejoinS:342, kind:"shortcut", gray:true,
+       route:[[-10,17],[-19,18],[-29,25],[-33,40],[-28,56],[-17,63],[-5,64.5],[8,64]],
+       pickups:[] },
    ],
    obstacles:[{s:65,kind:"roadblock"},
 {s:94,kind:"roadblock"},
 {s:123,kind:"barrier"},
 {s:152,kind:"roadblock"},
 {s:181,kind:"roadblock"},
-{s:209,kind:"drums"},
-{s:238,kind:"roadblock"},
-{s:267,kind:"blockade"},
-{s:296,kind:"barrier"},
-{s:325,kind:"roadblock"},
+{s:222,kind:"drums"},
+{s:242,kind:"roadblock"},
+{s:262,kind:"blockade"},
+{s:281,kind:"barrier"},
+{s:300,kind:"roadblock"},
 {s:354,kind:"roadblock"}],
  },
  // Level 3 — canyon, TWO forks, 13 obstacles, all five kinds, two surges.
@@ -5790,6 +5789,7 @@ function loadLevel(idx){
   try{ applyBedroomSet(); }catch(e){ console.error("[Convoy Breaker] bedroom set failed:",e); }
   try{ applyPaintedFloor(); }catch(e){ console.error("[Convoy Breaker] painted floor failed:",e); }
   buildRouteVisual(rt);
+  grayForkSetup(data,rt);
   obstacleGroup.children.length=0; obstacles.length=0;
   data.obstacles.forEach((ob,i)=>{ const p=routeAt(rt,ob.s);
     const look=data.look||"";
@@ -5816,8 +5816,63 @@ function loadLevel(idx){
   }
   startLevelRun();
 }
+// ---------- GRAY FORK (T-G): the train follows the truck's choice ----------
+function grayForkSetup(data,rt){
+  const L=G.level; L.mainRoute=rt; L.fork=null;
+  const b=(data.branches||[]).find(x=>x.gray); if(!b)return;
+  const brt=buildRouteTable(b.route);
+  const pts=[...rt.table.filter(p=>p.s<b.forkS),routeAt(rt,b.forkS),...brt.table,
+             ...rt.table.filter(p=>p.s>b.rejoinS)];
+  const table=[]; let acc=0;
+  pts.forEach((p,i)=>{ if(i>0)acc+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);
+    table.push({x:p.x,z:p.z,s:acc}); });
+  L.fork={forkS:b.forkS,rejoinS:b.rejoinS,brt,short:{table,length:acc},
+    delta:rt.length-acc,choice:null};
+  const gTie=boxGeo(3.2,.14,.8); // gray track, deliberately plain
+  for(let d=1;d<brt.length-1;d+=1.8){ const p=routeAt(brt,d);
+    const m=new Mesh(gTie,[.55,.55,.58],.25);
+    m.pos=[p.x,groundH(p.x,p.z)+.5,p.z]; m.rot=[0,p.heading,0]; m.cast=false; routeGroup.add(m); }
+}
+function grayForkReset(){
+  const L=G.level; L.route=L.mainRoute||L.route; if(L.fork)L.fork.choice=null;
+  for(const o of obstacles){ if(o.s0!==undefined)o.s=o.s0; o.offRoute=false; }
+  obstacles.forEach((o,i)=>{ if(tickEls[i]){ tickEls[i].style.display="";
+    tickEls[i].style.left=(o.s/L.route.length*100)+"%"; } });
+}
+function grayForkNearest(rt,x,z,from,to){ // distance to a stretch of a table
+  let bd=1e12; for(const p of rt.table){ if(p.s<from||p.s>to)continue;
+    const d=(x-p.x)*(x-p.x)+(z-p.z)*(z-p.z); if(d<bd)bd=d; }
+  return Math.sqrt(bd);
+}
+function grayForkCommit(choice){
+  const L=G.level, F=L.fork; F.choice=choice;
+  if(choice==="shortcut"){
+    L.route=F.short;
+    obstacles.forEach((o,i)=>{
+      if(o.s0===undefined)o.s0=o.s;
+      if(o.s0>F.forkS&&o.s0<F.rejoinS){ o.offRoute=true; o.s=-999;
+        if(tickEls[i])tickEls[i].style.display="none"; }
+      else { if(o.s0>=F.rejoinS)o.s=o.s0-F.delta;
+        if(tickEls[i])tickEls[i].style.left=(o.s/L.route.length*100)+"%"; }
+    });
+    for(const d of activeDebris){ const o=obstacles.find(q=>q.s0===d.obsS); if(o)d.obsS=o.s; }
+  }
+  const h=document.getElementById("teachHint");
+  h.textContent=choice==="shortcut"?"Shortcut taken — the train follows you":"Long route locked";
+  h.style.display="block"; G.teachUntil=G.time+2.5;
+}
+function updateGrayFork(){
+  const L=G.level, F=L.fork; if(!F||F.choice)return;
+  const x=G.car.pos[0], z=G.car.pos[2], main=L.mainRoute;
+  const onShort=grayForkNearest(F.brt,x,z,14,F.brt.length-14);
+  const onLong=grayForkNearest(main,x,z,F.forkS+14,F.rejoinS-14);
+  if(onShort<4&&onLong>6)return grayForkCommit("shortcut");
+  if(onLong<4&&onShort>6)return grayForkCommit("long");
+  if(L.convoyS+3.1>=F.forkS)grayForkCommit("long"); // no choice: long route
+}
 function startLevelRun(){ // clean restart: convoy back to s=0, roadblocks standing
   const L=G.level; L.over=false; L.won=false; L.failed=false; L.convoyS=0;
+  grayForkReset();
   G._whistleStart=false; G._whistleLate=false; // train whistle: twice per run
   if(AudioSys._trainBed){ AudioSys._trainBed.dist=0; AudioSys._trainBed.nextClack=6; }
   resetCamGuard(); // first frame offset is exactly 0 (start/retry/next level)
@@ -8255,16 +8310,17 @@ function updateConvoy(dt){
   if(G.onboarding.active&&G.onboarding.departT>0){ placeConvoy(dt); return; } // tutorial departure hold
   if(G.run.departHold>0){ G.run.departHold-=dt; placeConvoy(dt); return; } // L3-6 balance hold (no countdown UI)
   G.run.time+=dt; // v12: clear-time timer (frozen by pause like everything else)
+  updateGrayFork(); // before moving: lock the route the truck chose
   L.convoyS+=convoySpeedNow()*dt;
   convoy.forEach((v,i)=>{ v.s=L.convoyS-i*L.data.convoyGap; });
   placeConvoy(dt);
   // FAIL: lead vehicle's nose reaches a standing roadblock
   const lead=convoy[0], nose=lead.s+3.1;
   for(const o of obstacles){
-    if(o.standing&&nose>=o.s-o.r) return failLevel(o);
+    if(o.standing&&!o.offRoute&&nose>=o.s-o.r) return failLevel(o);
   }
   // WIN: lead reaches the finish with everything cleared
-  if(lead.s>=L.route.length-2 && obstacles.every(o=>!o.standing)) winLevel();
+  if(lead.s>=L.route.length-2 && obstacles.every(o=>o.offRoute||!o.standing)) winLevel();
 }
 // v13 fail moment: 1.4 s slow-mo impact beat, then the FAIL panel.
 // Guards: once per attempt; never after a win/celebration.
