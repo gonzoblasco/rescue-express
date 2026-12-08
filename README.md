@@ -11,4 +11,4 @@ Juego web 3D de demolición a contrarreloj. Contrato de diseño: `docs/gdd-v2.1.
 Reglas → prototipo gris (3 personas) → un cuarto Blender medido → migración → resto.
 
 ## Correr
-Servir la carpeta por HTTP (no `file://`): `python3 -m http.server 8734` y abrir `/src/`.
+Servir la carpeta por HTTP (no `file://`): `python3 -m http.server 8765 --bind 127.0.0.1` y abrir `http://127.0.0.1:8765/src/`. El puerto 8734 lo usa el otro repo.
