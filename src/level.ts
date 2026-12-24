@@ -10,7 +10,8 @@ export const TUNING = {
   departureHold: 2.5,    // s antes de que el tren arranque
   truckMax: 14, truckBoostMax: 24,
   smashRadius: 2.4, dropRadius: 2.2,
-  obstaclePoints: 100, dropPoints: 250, shortcutMult: 1.5,
+  obstaclePoints: 100, shortcutMult: 1.5,
+  dropPoints: 100, dropBoost: 100, // el botín paga sobre todo en turbo, no en puntos (GDD §6.g) [ESTIMADO]
   forkS: 40,
   commitNear: 4, commitFar: 6,
 };

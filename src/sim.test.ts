@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROUTES } from "./level";
+import { DROPS, ROUTES } from "./level";
 import { at, nearestS } from "./route";
 import { newSim, step, type Input, type Sim } from "./sim";
 import type { RouteId } from "./level";
@@ -35,12 +35,19 @@ describe("partida", () => {
   it("se puede ganar por el atajo y el tren lo sigue", () => {
     const s = play("short"); expect(s.status).toBe("won"); expect(s.route).toBe("short");
   });
-  it("el atajo da más puntos por obstáculo; el largo suma botín", () => {
+  it("una partida limpia paga más por el atajo; el largo junta los dos botines", () => {
     const l = play("long"), c = play("short");
     expect(c.score).toBe(2 * 100 + 4 * 150);          // 800: 2 comunes + 4 del atajo x1.5
-    expect(l.score).toBe(4 * 100 + 2 * 250);          // 900: 4 obstáculos + 2 botines
+    expect(l.score).toBe(4 * 100 + 2 * 100);          // 600: 4 obstáculos + 2 botines
+    expect(c.score).toBeGreaterThan(l.score);         // la regla: arriesgar tiene que pagar
     expect(l.taken.D1 && l.taken.D2).toBe(true);
     expect(c.taken.D1).toBeFalsy();
+  });
+  it("agarrar un botín recarga el turbo", () => {
+    const s = newSim(); s.route = "long"; s.truck.boost = 10;
+    s.truck.x = DROPS[0].x; s.truck.z = DROPS[0].z;
+    step(s, { steer: 0, throttle: 0, boost: false }, 1 / 60);
+    expect(s.taken.D1).toBe(true); expect(s.truck.boost).toBe(100);
   });
   it("sin elegir, el tren toma el camino largo", () => {
     const s = newSim(); Object.keys(s.standing).forEach(k => (s.standing[k] = false));

@@ -98,7 +98,7 @@ function frame(now: number) {
   for (const d of DROPS) dropMesh[d.id].visible = !sim.taken[d.id];
 
   hud.textContent = `Puntos ${sim.score}   ·   Turbo ${Math.round(t.boost)}%\n` +
-    (sim.route ? sim.forkNote : "Elegí: la vía clara es larga (con botín), la oscura es el atajo");
+    (sim.route ? sim.forkNote : "Elegí: la vía clara es larga (recarga turbo), la oscura es el atajo (más puntos)");
   hud.style.whiteSpace = "pre-line";
   msg.textContent = sim.status === "won" ? `¡El tren llegó!\n${sim.score} puntos · R para reintentar`
     : sim.status === "lost" ? "El tren chocó con un obstáculo\nR para reintentar" : "";
