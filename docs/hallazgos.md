@@ -12,3 +12,11 @@
 - Los cinco obstáculos del tramo largo se corrieron a s=222, 242, 262, 281 y 300.
 - Pendiente: el atajo todavía no cobra precio (paso 2); el minimapa no lo muestra.
 - El GDD §6.j pide atajo 10–15 % más corto; este tramo es 35 % más corto.
+
+## Base nueva: puntos del atajo (2026-12-24)
+- Antes, una partida limpia daba 900 por el largo y 800 por el atajo: arriesgar pagaba menos.
+- Causa: cada botín daba 250 puntos. En el GDD §6.g el botín es un recurso, no puntaje.
+- Ahora cada botín da 100 puntos y llena el turbo: 600 por el largo, 800 por el atajo. [ESTIMADO]
+- Medido con un bot que se desvía al azar (40 partidas por caso, antes del cambio): el atajo no resultó
+  claramente más difícil. Sin turbo ganó 98 % contra 90 % del largo; con turbo, 73 % contra 88 %.
+- A probar con personas: si casi todos eligen el atajo, subirle el riesgo (obstáculos), no bajarle los puntos.

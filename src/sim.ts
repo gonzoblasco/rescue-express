@@ -70,7 +70,11 @@ export function step(s: Sim, inp: Input, dt: number) {
   }
   for (const d of DROPS) {
     if (s.taken[d.id]) continue;
-    if (Math.hypot(d.x - tr.x, d.z - tr.z) < TUNING.dropRadius) { s.taken[d.id] = true; s.score += TUNING.dropPoints; }
+    if (Math.hypot(d.x - tr.x, d.z - tr.z) < TUNING.dropRadius) {
+      s.taken[d.id] = true;
+      s.score += TUNING.dropPoints;
+      tr.boost = Math.min(100, tr.boost + TUNING.dropBoost);
+    }
   }
 
   if (s.t >= TUNING.departureHold) s.trainS += TUNING.trainSpeed * dt;
